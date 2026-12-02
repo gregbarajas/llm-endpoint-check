@@ -1,0 +1,35 @@
+{
+  "name": "endpoint-check",
+  "version": "0.1.0",
+  "description": "Conformance checker for OpenAI-compatible Chat Completions endpoints, with one-provider-per-run comparisons through OpenRouter",
+  "license": "MIT",
+  "author": "Greg Barajas",
+  "type": "module",
+  "bin": {
+    "endpoint-check": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^20.19.43",
+    "eslint": "^10.16.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^4.1.12"
+  }
+}

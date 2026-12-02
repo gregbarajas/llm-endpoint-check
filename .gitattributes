@@ -1,0 +1,2 @@
+# Keep SSE fixtures byte-for-byte: line endings are part of what the tests check.
+*.sse -text
