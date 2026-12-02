@@ -1,6 +1,9 @@
 node_modules/
 dist/
 coverage/
-recordings/
+/recordings/
 .env
 *.log
+# Default output paths of a run. Keep a report by moving it into examples/.
+/report.md
+/report.json

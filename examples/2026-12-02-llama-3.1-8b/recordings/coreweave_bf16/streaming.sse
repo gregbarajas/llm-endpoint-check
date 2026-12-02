@@ -1,0 +1,28 @@
+data: {"id":"gen-1796185257-0wsAh5jLhekh7Z94OgQ1","object":"chat.completion.chunk","created":1796185257,"model":"meta-llama/llama-3.1-8b-instruct","provider":"CoreWeave","choices":[{"index":0,"delta":{"content":"1","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796185257-0wsAh5jLhekh7Z94OgQ1","object":"chat.completion.chunk","created":1796185257,"model":"meta-llama/llama-3.1-8b-instruct","provider":"CoreWeave","choices":[{"index":0,"delta":{"content":" ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796185257-0wsAh5jLhekh7Z94OgQ1","object":"chat.completion.chunk","created":1796185257,"model":"meta-llama/llama-3.1-8b-instruct","provider":"CoreWeave","choices":[{"index":0,"delta":{"content":"\n2","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796185257-0wsAh5jLhekh7Z94OgQ1","object":"chat.completion.chunk","created":1796185257,"model":"meta-llama/llama-3.1-8b-instruct","provider":"CoreWeave","choices":[{"index":0,"delta":{"content":" ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796185257-0wsAh5jLhekh7Z94OgQ1","object":"chat.completion.chunk","created":1796185257,"model":"meta-llama/llama-3.1-8b-instruct","provider":"CoreWeave","choices":[{"index":0,"delta":{"content":"\n3","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796185257-0wsAh5jLhekh7Z94OgQ1","object":"chat.completion.chunk","created":1796185257,"model":"meta-llama/llama-3.1-8b-instruct","provider":"CoreWeave","choices":[{"index":0,"delta":{"content":" ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796185257-0wsAh5jLhekh7Z94OgQ1","object":"chat.completion.chunk","created":1796185257,"model":"meta-llama/llama-3.1-8b-instruct","provider":"CoreWeave","choices":[{"index":0,"delta":{"content":"\n4","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796185257-0wsAh5jLhekh7Z94OgQ1","object":"chat.completion.chunk","created":1796185257,"model":"meta-llama/llama-3.1-8b-instruct","provider":"CoreWeave","choices":[{"index":0,"delta":{"content":" ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796185257-0wsAh5jLhekh7Z94OgQ1","object":"chat.completion.chunk","created":1796185257,"model":"meta-llama/llama-3.1-8b-instruct","provider":"CoreWeave","choices":[{"index":0,"delta":{"content":"\n5","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796185257-0wsAh5jLhekh7Z94OgQ1","object":"chat.completion.chunk","created":1796185257,"model":"meta-llama/llama-3.1-8b-instruct","provider":"CoreWeave","choices":[{"index":0,"delta":{"content":" \n","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796185257-0wsAh5jLhekh7Z94OgQ1","object":"chat.completion.chunk","created":1796185257,"model":"meta-llama/llama-3.1-8b-instruct","provider":"CoreWeave","choices":[{"index":0,"delta":{"content":"6 \n7 \n8 \n9 \n10","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796185257-0wsAh5jLhekh7Z94OgQ1","object":"chat.completion.chunk","created":1796185257,"model":"meta-llama/llama-3.1-8b-instruct","provider":"CoreWeave","system_fingerprint":"vllm-0.22.1.dev0+g0b3ba88f1.d20260529-25c7fbc0","choices":[{"index":0,"delta":{"content":"","role":"assistant"},"finish_reason":"stop","native_finish_reason":"stop"}]}
+
+data: {"id":"gen-1796185257-0wsAh5jLhekh7Z94OgQ1","object":"chat.completion.chunk","created":1796185257,"model":"meta-llama/llama-3.1-8b-instruct","provider":"CoreWeave","system_fingerprint":"vllm-0.22.1.dev0+g0b3ba88f1.d20260529-25c7fbc0","service_tier":null,"choices":[{"index":0,"delta":{"content":"","role":"assistant"},"finish_reason":"stop","native_finish_reason":"stop"}],"usage":{"prompt_tokens":23,"completion_tokens":20,"total_tokens":43,"cost":0.00000946,"is_byok":false,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0,"video_tokens":0},"cost_details":{"upstream_inference_cost":0.00000946,"upstream_inference_prompt_cost":0.00000506,"upstream_inference_completions_cost":0.0000044},"completion_tokens_details":{"reasoning_tokens":0,"image_tokens":0,"audio_tokens":0}}}
+
+data: [DONE]
+

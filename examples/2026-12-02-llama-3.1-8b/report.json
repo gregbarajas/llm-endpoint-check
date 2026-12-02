@@ -1,0 +1,443 @@
+{
+  "tool": "endpoint-check",
+  "version": "0.1.0",
+  "startedAt": "2026-12-02T04:20:53.753Z",
+  "finishedAt": "2026-12-02T04:20:59.824Z",
+  "baseUrl": "https://openrouter.ai/api/v1",
+  "model": "meta-llama/llama-3.1-8b-instruct",
+  "maxTokens": 128,
+  "requestsUsed": 30,
+  "requestBudget": 50,
+  "targets": [
+    {
+      "provider": "groq",
+      "results": [
+        {
+          "check": "basic",
+          "parts": [],
+          "requestIds": [
+            "gen-1796185253-ZC8dEMj9MKnngB49YWCE"
+          ],
+          "latencyMs": 235.58959500000003,
+          "notes": [],
+          "servedBy": "Groq",
+          "status": "pass",
+          "reason": "finish_reason stop"
+        },
+        {
+          "check": "streaming",
+          "parts": [],
+          "notes": [
+            "21 chunks"
+          ],
+          "status": "pass",
+          "reason": "29 characters streamed",
+          "requestIds": [
+            "gen-1796185254-y71NIKyUVGPtwOrsfnaX"
+          ],
+          "latencyMs": 335.2457,
+          "ttftMs": 310.843596,
+          "servedBy": "Groq"
+        },
+        {
+          "check": "tool_call",
+          "status": "pass",
+          "reason": "non_stream: pass, stream: pass, parallel: pass",
+          "parts": [
+            {
+              "name": "non_stream",
+              "status": "pass",
+              "reason": "1 valid call(s)",
+              "requestId": "gen-1796185254-NjkA0bEnuGI30q1oaS1q",
+              "latencyMs": 245.648455
+            },
+            {
+              "name": "stream",
+              "status": "pass",
+              "reason": "1 valid call(s)",
+              "requestId": "gen-1796185254-F1wZC2T6oxqNZwZc6buN",
+              "latencyMs": 226.66834600000004
+            },
+            {
+              "name": "parallel",
+              "status": "pass",
+              "reason": "2 valid calls",
+              "requestId": "gen-1796185254-kI0wnv0It5LP2NghnJRv",
+              "latencyMs": 291.300391
+            }
+          ],
+          "requestIds": [
+            "gen-1796185254-NjkA0bEnuGI30q1oaS1q",
+            "gen-1796185254-F1wZC2T6oxqNZwZc6buN",
+            "gen-1796185254-kI0wnv0It5LP2NghnJRv"
+          ],
+          "latencyMs": 245.648455,
+          "notes": []
+        },
+        {
+          "check": "structured_output",
+          "parts": [
+            {
+              "name": "json_schema",
+              "status": "unsupported",
+              "reason": "OpenRouter routing refused it (filter: Parameters); the request never reached groq",
+              "requestId": "gen-1796185255-xqbrbZFAZyGfHt13ll9u",
+              "latencyMs": 38.562149999999974
+            },
+            {
+              "name": "json_object",
+              "status": "pass",
+              "reason": "valid JSON matching the schema",
+              "requestId": "gen-1796185255-6154OZN31U6iCC0z9kNq",
+              "latencyMs": 250.09742099999994
+            }
+          ],
+          "requestIds": [
+            "gen-1796185255-xqbrbZFAZyGfHt13ll9u",
+            "gen-1796185255-6154OZN31U6iCC0z9kNq"
+          ],
+          "latencyMs": 38.562149999999974,
+          "notes": [],
+          "status": "unsupported",
+          "reason": "json_schema unsupported; json_object fallback returned valid JSON"
+        },
+        {
+          "check": "usage",
+          "status": "pass",
+          "reason": "non_stream: pass, stream: pass",
+          "parts": [
+            {
+              "name": "non_stream",
+              "status": "pass",
+              "reason": "prompt 43, completion 7, total 50",
+              "requestId": "gen-1796185255-DM0melENeeKZZM5maVhA",
+              "latencyMs": 204.53076899999996
+            },
+            {
+              "name": "stream",
+              "status": "pass",
+              "reason": "prompt 43, completion 7, total 50",
+              "requestId": "gen-1796185255-OWUZUUsa1z5Q5k4FHXNW",
+              "latencyMs": 162.41787799999997
+            }
+          ],
+          "requestIds": [
+            "gen-1796185255-DM0melENeeKZZM5maVhA",
+            "gen-1796185255-OWUZUUsa1z5Q5k4FHXNW"
+          ],
+          "latencyMs": 204.53076899999996,
+          "notes": [
+            "usage chunk had choices (OpenRouter style)"
+          ]
+        },
+        {
+          "check": "errors",
+          "status": "pass",
+          "reason": "bad_model: pass, bad_key: pass",
+          "parts": [
+            {
+              "name": "bad_model",
+              "status": "pass",
+              "reason": "HTTP 400: endpoint-check/this-model-does-not-exist is not a valid model ID",
+              "requestId": "gen-1796185255-t1gWYrwlndTpzX3Jv70W",
+              "latencyMs": 56.63669699999991
+            },
+            {
+              "name": "bad_key",
+              "status": "pass",
+              "reason": "HTTP 401: Missing Authentication header",
+              "latencyMs": 21.472356000000218
+            }
+          ],
+          "requestIds": [
+            "gen-1796185255-t1gWYrwlndTpzX3Jv70W"
+          ],
+          "latencyMs": 56.63669699999991,
+          "notes": []
+        }
+      ]
+    },
+    {
+      "provider": "deepinfra/fp8",
+      "results": [
+        {
+          "check": "basic",
+          "parts": [],
+          "requestIds": [
+            "gen-1796185255-J4k4cBMdtnCK9TQ3TDP8"
+          ],
+          "latencyMs": 160.96399599999995,
+          "notes": [],
+          "servedBy": "DeepInfra",
+          "status": "pass",
+          "reason": "finish_reason stop"
+        },
+        {
+          "check": "streaming",
+          "parts": [],
+          "notes": [
+            "8 chunks"
+          ],
+          "status": "pass",
+          "reason": "20 characters streamed",
+          "requestIds": [
+            "gen-1796185256-x90PJz25T0HGpwQ1bPzj"
+          ],
+          "latencyMs": 437.174344,
+          "ttftMs": 332.90594999999985,
+          "servedBy": "DeepInfra"
+        },
+        {
+          "check": "tool_call",
+          "status": "unsupported",
+          "reason": "non_stream: unsupported, stream: unsupported, parallel: unsupported",
+          "parts": [
+            {
+              "name": "non_stream",
+              "status": "unsupported",
+              "reason": "OpenRouter routing refused it (filter: Tool Compatibility); the request never reached deepinfra/fp8",
+              "requestId": "gen-1796185256-7uk6DNGjhmPkmUlP22TK",
+              "latencyMs": 42.3502239999998
+            },
+            {
+              "name": "stream",
+              "status": "unsupported",
+              "reason": "skipped: non_stream was unsupported"
+            },
+            {
+              "name": "parallel",
+              "status": "unsupported",
+              "reason": "skipped: non_stream was unsupported"
+            }
+          ],
+          "requestIds": [
+            "gen-1796185256-7uk6DNGjhmPkmUlP22TK"
+          ],
+          "latencyMs": 42.3502239999998,
+          "notes": []
+        },
+        {
+          "check": "structured_output",
+          "parts": [
+            {
+              "name": "json_schema",
+              "status": "unsupported",
+              "reason": "OpenRouter routing refused it (filter: Parameters); the request never reached deepinfra/fp8",
+              "requestId": "gen-1796185256-Te5V46NiX2CjvaICwSE4",
+              "latencyMs": 28.5504719999999
+            },
+            {
+              "name": "json_object",
+              "status": "pass",
+              "reason": "valid JSON matching the schema",
+              "requestId": "gen-1796185256-tB58fBe16WAjhol4Wq5C",
+              "latencyMs": 575.6264970000002
+            }
+          ],
+          "requestIds": [
+            "gen-1796185256-Te5V46NiX2CjvaICwSE4",
+            "gen-1796185256-tB58fBe16WAjhol4Wq5C"
+          ],
+          "latencyMs": 28.5504719999999,
+          "notes": [],
+          "status": "unsupported",
+          "reason": "json_schema unsupported; json_object fallback returned valid JSON"
+        },
+        {
+          "check": "usage",
+          "status": "pass",
+          "reason": "non_stream: pass, stream: pass",
+          "parts": [
+            {
+              "name": "non_stream",
+              "status": "pass",
+              "reason": "prompt 18, completion 6, total 24",
+              "requestId": "gen-1796185257-1HCHC5eOvxfle7dadM3t",
+              "latencyMs": 299.7527620000001
+            },
+            {
+              "name": "stream",
+              "status": "pass",
+              "reason": "prompt 18, completion 6, total 24",
+              "requestId": "gen-1796185257-zUA1f0iUJvgC1GTbq1Vx",
+              "latencyMs": 234.23544999999967
+            }
+          ],
+          "requestIds": [
+            "gen-1796185257-1HCHC5eOvxfle7dadM3t",
+            "gen-1796185257-zUA1f0iUJvgC1GTbq1Vx"
+          ],
+          "latencyMs": 299.7527620000001,
+          "notes": [
+            "usage chunk had choices (OpenRouter style)"
+          ]
+        },
+        {
+          "check": "errors",
+          "status": "pass",
+          "reason": "bad_model: pass, bad_key: pass",
+          "parts": [
+            {
+              "name": "bad_model",
+              "status": "pass",
+              "reason": "HTTP 400: endpoint-check/this-model-does-not-exist is not a valid model ID",
+              "requestId": "gen-1796185257-7fHlhV41Rf5yviCC38tD",
+              "latencyMs": 26.62237099999993
+            },
+            {
+              "name": "bad_key",
+              "status": "pass",
+              "reason": "HTTP 401: Missing Authentication header",
+              "latencyMs": 25.910229999999956
+            }
+          ],
+          "requestIds": [
+            "gen-1796185257-7fHlhV41Rf5yviCC38tD"
+          ],
+          "latencyMs": 26.62237099999993,
+          "notes": []
+        }
+      ]
+    },
+    {
+      "provider": "coreweave/bf16",
+      "results": [
+        {
+          "check": "basic",
+          "parts": [],
+          "requestIds": [
+            "gen-1796185257-y1lXQ2EfMCs5zdAVtZRX"
+          ],
+          "latencyMs": 138.50763099999995,
+          "notes": [],
+          "servedBy": "CoreWeave",
+          "status": "pass",
+          "reason": "finish_reason stop"
+        },
+        {
+          "check": "streaming",
+          "parts": [],
+          "notes": [
+            "13 chunks"
+          ],
+          "status": "pass",
+          "reason": "29 characters streamed",
+          "requestIds": [
+            "gen-1796185257-0wsAh5jLhekh7Z94OgQ1"
+          ],
+          "latencyMs": 227.26565599999958,
+          "ttftMs": 146.40306699999928,
+          "servedBy": "CoreWeave"
+        },
+        {
+          "check": "tool_call",
+          "status": "fail",
+          "reason": "non_stream: call 0: arguments are not valid JSON (Unexpected non-whitespace character after JSON at position 36 (line 1 column 37)); content repeats the tool call as raw text: {\"name\": \"get_weather\", \"parameters\": {\"city\": \"Paris\", \"unit\": \"celsius; stream: call 0: arguments are not valid JSON (Unexpected non-whitespace character after JSON at position 36 (line 1 column 37)); content repeats the tool call as raw text: {\"name\": \"get_weather\", \"parameters\": {\"city\": \"Paris\", \"unit\": \"celsius; parallel: the model wrote 2 calls but the server returned 1",
+          "parts": [
+            {
+              "name": "non_stream",
+              "status": "fail",
+              "reason": "call 0: arguments are not valid JSON (Unexpected non-whitespace character after JSON at position 36 (line 1 column 37)); content repeats the tool call as raw text: {\"name\": \"get_weather\", \"parameters\": {\"city\": \"Paris\", \"unit\": \"celsius",
+              "requestId": "gen-1796185258-m7706m0U0Izt6pcqGtEP",
+              "latencyMs": 279.60469099999955
+            },
+            {
+              "name": "stream",
+              "status": "fail",
+              "reason": "call 0: arguments are not valid JSON (Unexpected non-whitespace character after JSON at position 36 (line 1 column 37)); content repeats the tool call as raw text: {\"name\": \"get_weather\", \"parameters\": {\"city\": \"Paris\", \"unit\": \"celsius",
+              "requestId": "gen-1796185258-i2R2rtT6lWVThapzTRh8",
+              "latencyMs": 453.43133599999965
+            },
+            {
+              "name": "parallel",
+              "status": "fail",
+              "reason": "the model wrote 2 calls but the server returned 1",
+              "requestId": "gen-1796185258-NYoIbFtL7Tp266Ec7ln4",
+              "latencyMs": 416.2764959999995
+            }
+          ],
+          "requestIds": [
+            "gen-1796185258-m7706m0U0Izt6pcqGtEP",
+            "gen-1796185258-i2R2rtT6lWVThapzTRh8",
+            "gen-1796185258-NYoIbFtL7Tp266Ec7ln4"
+          ],
+          "latencyMs": 279.60469099999955,
+          "notes": []
+        },
+        {
+          "check": "structured_output",
+          "parts": [
+            {
+              "name": "json_schema",
+              "status": "pass",
+              "reason": "valid JSON matching the schema",
+              "requestId": "gen-1796185259-f34U8RBlK5O9fYLZXnga",
+              "latencyMs": 307.98946799999976
+            }
+          ],
+          "requestIds": [
+            "gen-1796185259-f34U8RBlK5O9fYLZXnga"
+          ],
+          "latencyMs": 307.98946799999976,
+          "notes": [],
+          "status": "pass",
+          "reason": "json_schema honored"
+        },
+        {
+          "check": "usage",
+          "status": "pass",
+          "reason": "non_stream: pass, stream: pass",
+          "parts": [
+            {
+              "name": "non_stream",
+              "status": "pass",
+              "reason": "prompt 19, completion 6, total 25",
+              "requestId": "gen-1796185259-PBjWBX2HOtLIhmVf9XgS",
+              "latencyMs": 133.99469600000066
+            },
+            {
+              "name": "stream",
+              "status": "pass",
+              "reason": "prompt 19, completion 6, total 25",
+              "requestId": "gen-1796185259-mlBN1vYuFWbgI2IswUF4",
+              "latencyMs": 128.343613
+            }
+          ],
+          "requestIds": [
+            "gen-1796185259-PBjWBX2HOtLIhmVf9XgS",
+            "gen-1796185259-mlBN1vYuFWbgI2IswUF4"
+          ],
+          "latencyMs": 133.99469600000066,
+          "notes": [
+            "usage chunk had choices (OpenRouter style)"
+          ]
+        },
+        {
+          "check": "errors",
+          "status": "pass",
+          "reason": "bad_model: pass, bad_key: pass",
+          "parts": [
+            {
+              "name": "bad_model",
+              "status": "pass",
+              "reason": "HTTP 400: endpoint-check/this-model-does-not-exist is not a valid model ID",
+              "requestId": "gen-1796185259-oSE8jROx7Ks4lXhE5ely",
+              "latencyMs": 28.207992999999988
+            },
+            {
+              "name": "bad_key",
+              "status": "pass",
+              "reason": "HTTP 401: Missing Authentication header",
+              "latencyMs": 25.7253410000003
+            }
+          ],
+          "requestIds": [
+            "gen-1796185259-oSE8jROx7Ks4lXhE5ely"
+          ],
+          "latencyMs": 28.207992999999988,
+          "notes": []
+        }
+      ]
+    }
+  ]
+}

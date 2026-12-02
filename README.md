@@ -152,6 +152,9 @@ What it found:
 So no single provider was best for this model: the one with schema support had broken tool
 calls.
 
+The full report, with every reason and request id, and the raw response behind each request are
+in [`examples/2026-12-02-llama-3.1-8b/`](examples/2026-12-02-llama-3.1-8b/).
+
 ## Design notes
 
 **The SSE parser** (`src/sse.ts`) follows the WHATWG event-stream rules instead of splitting on
