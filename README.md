@@ -1,5 +1,7 @@
 # llm-endpoint-check
 
+[![CI](https://github.com/gregbarajas/llm-endpoint-check/actions/workflows/ci.yml/badge.svg)](https://github.com/gregbarajas/llm-endpoint-check/actions/workflows/ci.yml)
+
 A conformance checker for OpenAI-compatible Chat Completions endpoints. It runs a fixed set of
 checks against an endpoint and prints a pass/fail report with latency. Pointed at OpenRouter,
 it can run the same suite once per provider for one model, so you can compare those providers
