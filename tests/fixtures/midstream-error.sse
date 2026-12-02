@@ -1,0 +1,6 @@
+data: {"id":"gen-2-def","object":"chat.completion.chunk","created":1700000000,"model":"test-model","provider":"ExampleProvider","choices":[{"index":0,"delta":{"role":"assistant","content":"Starting"},"finish_reason":null}]}
+
+data: {"id":"gen-2-def","object":"chat.completion.chunk","created":1700000000,"model":"test-model","provider":"ExampleProvider","error":{"code":502,"message":"Provider disconnected unexpectedly"},"choices":[{"index":0,"delta":{"content":""},"finish_reason":"error"}]}
+
+data: [DONE]
+
