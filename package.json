@@ -1,5 +1,5 @@
 {
-  "name": "endpoint-check",
+  "name": "llm-endpoint-check",
   "version": "0.1.0",
   "description": "Conformance checker for OpenAI-compatible Chat Completions endpoints, with one-provider-per-run comparisons through OpenRouter",
   "license": "MIT",

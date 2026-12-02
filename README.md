@@ -1,4 +1,4 @@
-# endpoint-check
+# llm-endpoint-check
 
 A conformance checker for OpenAI-compatible Chat Completions endpoints. It runs a fixed set of
 checks against an endpoint and prints a pass/fail report with latency. Pointed at OpenRouter,
@@ -16,10 +16,10 @@ records what differs, with request ids to quote when you report a problem.
 
 ## Install
 
-Requires Node.js 20.19 or newer.
+Requires Node.js 20.19 or newer. The command it installs is `endpoint-check`.
 
 ```bash
-git clone <this repo> && cd endpoint-check
+git clone <this repo> llm-endpoint-check && cd llm-endpoint-check
 npm install
 npm run build
 ```
