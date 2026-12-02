@@ -1,0 +1,161 @@
+# endpoint-check
+
+A conformance checker for OpenAI-compatible Chat Completions endpoints. It runs a fixed set of
+checks against an endpoint and prints a pass/fail report with latency. Pointed at OpenRouter,
+it can run the same suite once per provider for one model, so you can compare those providers
+side by side.
+
+## Why
+
+Two providers serving "the same model" often don't behave the same on the wire. One streams
+usage and another doesn't. One returns tool-call arguments as a JSON string and another as an
+object. One honors `response_format` and another quietly ignores it, or ends a tool call with
+`finish_reason: "stop"`. Clients built against one provider then break on the other. This
+tool sends each provider the same small requests, checks the responses against the spec and
+records what differs, with request ids to quote when you report a problem.
+
+## Install
+
+Requires Node.js 20.19 or newer.
+
+```bash
+git clone <this repo> && cd endpoint-check
+npm install
+npm run build
+```
+
+## Usage
+
+The API key is read from an environment variable only (`OPENROUTER_API_KEY` by default). Copy
+`.env.example` to `.env`, fill it in, and pass it with Node's `--env-file`:
+
+```bash
+node --env-file=.env dist/cli.js run \
+  --base-url https://openrouter.ai/api/v1 \
+  --model <model-id> \
+  --provider <provider-slug> --provider <another-slug> \
+  --json report.json --md report.md
+```
+
+Each `--provider` gets its own run, pinned to that provider with no fallbacks. Leave out
+`--provider` to let OpenRouter route normally.
+
+To check a provider's own endpoint directly, point `--base-url` at it and name the env var that
+holds its key:
+
+```bash
+node --env-file=.env dist/cli.js run --base-url https://api.example.com/v1 \
+  --model <model-id> --api-key-env EXAMPLE_API_KEY
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--base-url` | required | OpenAI-compatible base URL; `/chat/completions` is appended |
+| `--model` | required | Model id |
+| `--provider` | none | OpenRouter provider slug to pin; repeat for several providers |
+| `--checks` | all | Comma-separated subset, e.g. `basic,streaming` |
+| `--api-key-env` | `OPENROUTER_API_KEY` | Env var that holds the key |
+| `--max-requests` | 50 | Hard cap on HTTP requests for the whole run, retries included |
+| `--max-tokens` | 128 | `max_tokens` for each request |
+| `--timeout` | 60 | Per-request timeout in seconds |
+| `--retries` | 2 | Retries on 408, 429, 5xx and network errors |
+| `--json`, `--md` | none | Write the report as JSON or Markdown |
+| `--record` | none | Save raw response bodies to a folder (see Design notes) |
+| `--dry-run` | off | Print the plan and request estimate, then exit |
+
+Before sending anything, the tool prints how many requests the run can make at most. If that
+estimate is over `--max-requests`, it stops without sending any. The exit code is 0 when
+nothing failed, 1 when any check failed or errored, and 2 for usage errors.
+
+`endpoint-check checks` lists the checks.
+
+## Checks
+
+Each check returns `pass`, `fail`, `unsupported` or `error`, with a short reason and the request
+id (OpenRouter's `X-Generation-Id` header, else `x-request-id`, else the body `id`). Checks made
+of several requests also report each part.
+
+| Check | Requests | What it verifies |
+| --- | --- | --- |
+| `basic` | 1 | A non-streaming completion has `choices[0].message` with role `assistant`, string or null `content`, and a standard `finish_reason`. A 200 response that carries an `error` object fails. |
+| `streaming` | 1 | The SSE stream parses, every chunk is JSON, the stream ends with `data: [DONE]`, text arrives, and a chunk has a `finish_reason`. Mid-stream errors (HTTP 200 plus an `error` chunk) fail. Records time to first token. |
+| `tool_call` | 3 | The model calls `get_weather` with arguments that are a JSON string matching the schema, with `finish_reason: "tool_calls"`, both non-streaming and streaming (fragments accumulated by `index`). It also asks for two calls at once; a single call marks that part `unsupported`, which doesn't fail the check. |
+| `structured_output` | 1–2 | `response_format: json_schema` returns content that parses and matches the schema. If json_schema is rejected or its output is wrong, it also tries `json_object`. If json_schema was accepted but not honored, the check fails. |
+| `usage` | 2 | `prompt_tokens`, `completion_tokens` and `total_tokens` are present, are non-negative integers, aren't zero where tokens were clearly used, and add up. Checked in a normal response and at the end of a stream. |
+| `errors` | 2 | A nonexistent model returns 400 or 404, and a bad key returns 401, each with `error.message` in the body. |
+
+The retry policy (honor `Retry-After` on 429 and 5xx, capped exponential backoff, no retry on
+other 4xx or on timeouts) can't be triggered on demand against a live endpoint, so the unit
+tests in `tests/retry.test.ts` cover it.
+
+`unsupported` means the endpoint refused the feature, not that it got it wrong. A provider
+pinned with `require_parameters` that can't serve a parameter makes OpenRouter answer 404, and
+plain endpoints usually answer 400 with a message naming the parameter. Both count as
+unsupported.
+
+## Adding a check
+
+1. Create `src/checks/my-check.ts` that exports a `Check` (`src/checks/types.ts`): a `name`, a
+   `description`, `maxRequests` (used for the cost estimate) and `run(ctx)`, which returns a
+   `CheckResult`.
+2. Make requests with `ctx.client.complete(body, { label })` or `ctx.client.stream(body, { label })`.
+   The client adds the model, provider pinning, retries and the request budget for you.
+3. Reuse the helpers in `src/checks/common.ts`: `classifyHttpFailure` for non-200 answers,
+   `consumeStream` and `streamProblems` for streams, `part` and `aggregate` for multi-part checks.
+4. Add it to `ALL_CHECKS` in `src/checks/index.ts`.
+5. Add a test in `tests/checks.test.ts` against the fake fetch, with a fixture if it streams.
+
+## Sample report
+
+_Placeholder: to be filled in with output from a real run._
+
+## Design notes
+
+**The SSE parser** (`src/sse.ts`) follows the WHATWG event-stream rules instead of splitting on
+`"\n\n"`. Lines can end in `\n`, `\r\n` or a lone `\r`. A `\r\n` can be split across two network
+reads, so a trailing `\r` waits for the next read. A `data:` line may or may not have a space
+after the colon. Several `data:` lines in one event are joined, and comment lines (`:` prefix,
+which is how OpenRouter sends `: OPENROUTER PROCESSING` keep-alives) are counted and skipped. If
+the stream ends with an event that was never closed by a blank line, the parser still returns
+that event but marks the stream as unterminated. Bytes are decoded with a streaming
+`TextDecoder`, so a multi-byte UTF-8 character split across reads doesn't turn into garbage.
+`[DONE]` is not an SSE concept; `src/stream-assembler.ts` handles it, along with the JSON
+chunks.
+
+**Tool-call accumulation** (`src/tool-calls.ts`) groups fragments by `index`, never by arrival
+order, because parallel calls interleave. The name is set once, not appended, because some
+servers repeat it on every fragment. A missing `index` falls back to the `id` or the most recent
+call, and that fallback is recorded as a problem.
+
+**Fixtures.** The parser, accumulator and retry logic are tested on raw SSE bodies in
+`tests/fixtures/` and on a fake `fetch`, so CI needs no key and no network. The fixtures cover
+the cases that break naive clients: reads split at every byte size, CRLF endings, keep-alive
+comments, a missing `[DONE]`, a mid-stream error and out-of-order tool-call indices. They are
+hand-written to the documented formats, not captured from a provider. `--record <dir>` saves the
+raw bodies of a real run (with the key redacted) so real captures can be added.
+
+**OpenRouter specifics**, each cited in the code next to where it's used:
+- Pinning uses `provider: { order: [slug], allow_fallbacks: false, require_parameters: true }`.
+  Without `require_parameters`, a provider may ignore a parameter it doesn't support, and an
+  ignored `response_format` would look like a model problem.
+  ([provider routing](https://openrouter.ai/docs/features/provider-routing))
+- Usage is always returned. When streaming, it arrives in the last chunk before `[DONE]`, and
+  that chunk keeps one choice instead of OpenAI's empty `choices`. `stream_options.include_usage`
+  is deprecated there and has no effect, so it is only sent to other endpoints.
+  ([usage accounting](https://openrouter.ai/docs/use-cases/usage-accounting),
+  [streaming](https://openrouter.ai/docs/api-reference/streaming))
+- An error after a stream starts arrives as a chunk with `error` and `finish_reason: "error"`,
+  while the HTTP status stays 200. ([streaming](https://openrouter.ai/docs/api-reference/streaming))
+
+**Cost guard.** Requests use `max_tokens` 128 by default (the parallel tool-call request gets
+twice that). Every attempt, retries included, counts against `--max-requests`, and the run
+prints its request estimate before sending anything. A reasoning model can spend the whole
+`max_tokens` on reasoning and return no text; the report says so and suggests raising
+`--max-tokens` rather than calling it a failure of the endpoint without explanation.
+
+**Out of scope:** multimodal input, embeddings, the Responses and Messages APIs, load or
+throughput testing, and judging answer quality. The checks test the protocol, not the model.
+
+## License
+
+MIT
