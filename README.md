@@ -114,7 +114,43 @@ with a message naming the parameter.
 
 ## Sample report
 
-_Placeholder: to be filled in with output from a real run._
+One run on 2026-12-02 (UTC): `meta-llama/llama-3.1-8b-instruct` through OpenRouter, pinned to
+three providers, 30 requests, `max_tokens` 128. It's a snapshot of those providers on that day,
+not a lasting verdict. Each latency is a single request, so don't rank providers by it.
+
+```bash
+endpoint-check run --base-url https://openrouter.ai/api/v1 \
+  --model meta-llama/llama-3.1-8b-instruct \
+  --provider groq --provider deepinfra/fp8 --provider coreweave/bf16 --md report.md
+```
+
+| check | groq | deepinfra/fp8 | coreweave/bf16 |
+| --- | --- | --- | --- |
+| basic | PASS 236ms | PASS 161ms | PASS 139ms |
+| streaming | PASS 335ms ttft 311ms | PASS 437ms ttft 333ms | PASS 227ms ttft 146ms |
+| tool_call | PASS 246ms | UNSUPPORTED 42ms | FAIL 280ms |
+| structured_output | UNSUPPORTED 39ms | UNSUPPORTED 29ms | PASS 308ms |
+| usage | PASS 205ms | PASS 300ms | PASS 134ms |
+| errors | PASS 57ms | PASS 27ms | PASS 28ms |
+
+What it found:
+
+- **coreweave/bf16 tool calls are broken.** `function.arguments` holds the same JSON object
+  twice (`{"city": "Paris", "unit": "celsius"}{"city": "Paris", "unit": "celsius"}`), so
+  `JSON.parse` fails. The model's raw tool-call text also leaks into `content`. For the parallel
+  request, the leaked text holds two calls but `tool_calls` has only one. The same responses
+  came back in three separate runs; they are saved as regression fixtures in `tests/fixtures/`.
+- **coreweave/bf16 is also the only one of the three that took `json_schema`** structured output.
+  On groq and deepinfra/fp8, OpenRouter's routing refused it before the request reached the
+  provider; plain `json_object` mode worked on both.
+- **deepinfra/fp8 doesn't offer tools** for this model: OpenRouter's routing refused the request
+  (filter: Tool Compatibility).
+- **groq passed tool calls**, including two calls in parallel.
+- Streaming, usage and error responses passed on all three. All three put streamed usage in a
+  final chunk that keeps one choice, which is OpenRouter's documented format.
+
+So no single provider was best for this model: the one with schema support had broken tool
+calls.
 
 ## Design notes
 
