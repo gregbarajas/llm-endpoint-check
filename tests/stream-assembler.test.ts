@@ -39,6 +39,21 @@ describe("StreamAssembler on fixtures", () => {
   });
 });
 
+describe("StreamAssembler on a real CoreWeave capture", () => {
+  // The server streams the raw tool-call text as content, then sends the full arguments object
+  // in two separate fragments. Appending fragments is what the spec says to do, so the
+  // duplication is the server's, not the assembler's.
+  it("keeps the leaked content and appends both argument fragments", async () => {
+    const { result } = await assembleFixture("coreweave-tool-call-stream.sse", 7);
+    expect(result.text).toBe('{"name": "get_weather", "parameters": {"city": "Paris", "unit": "celsius');
+    expect(result.toolCalls).toHaveLength(1);
+    expect(result.toolCalls[0].arguments).toBe('{"city": "Paris", "unit": "celsius"}{"city": "Paris", "unit": "celsius"}');
+    expect(result.finishReason).toBe("tool_calls");
+    expect(result.usage?.total_tokens).toBe(257);
+    expect(result.problems).toEqual([]);
+  });
+});
+
 describe("StreamAssembler", () => {
   const chunk = (delta: object, finish: string | null = null) =>
     JSON.stringify({ id: "x", object: "chat.completion.chunk", choices: [{ index: 0, delta, finish_reason: finish }] });

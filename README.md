@@ -60,12 +60,16 @@ node --env-file=.env dist/cli.js run --base-url https://api.example.com/v1 \
 | `--timeout` | 60 | Per-request timeout in seconds |
 | `--retries` | 2 | Retries on 408, 429, 5xx and network errors |
 | `--json`, `--md` | none | Write the report as JSON or Markdown |
-| `--record` | none | Save raw response bodies to a folder (see Design notes) |
+| `--record` | none | Save raw response bodies to a folder, with the key and `user_id` removed (see Design notes) |
 | `--dry-run` | off | Print the plan and request estimate, then exit |
 
 Before sending anything, the tool prints how many requests the run can make at most. If that
 estimate is over `--max-requests`, it stops without sending any. The exit code is 0 when
 nothing failed, 1 when any check failed or errored, and 2 for usage errors.
+
+Each latency in the report is a single request, so read it as a sample, not a benchmark. The
+first request of a run also pays for connection setup, which inflates the first provider's
+`basic` number.
 
 `endpoint-check checks` lists the checks.
 
@@ -79,7 +83,7 @@ of several requests also report each part.
 | --- | --- | --- |
 | `basic` | 1 | A non-streaming completion has `choices[0].message` with role `assistant`, string or null `content`, and a standard `finish_reason`. A 200 response that carries an `error` object fails. |
 | `streaming` | 1 | The SSE stream parses, every chunk is JSON, the stream ends with `data: [DONE]`, text arrives, and a chunk has a `finish_reason`. Mid-stream errors (HTTP 200 plus an `error` chunk) fail. Records time to first token. |
-| `tool_call` | 3 | The model calls `get_weather` with arguments that are a JSON string matching the schema, with `finish_reason: "tool_calls"`, both non-streaming and streaming (fragments accumulated by `index`). It also asks for two calls at once; a single call marks that part `unsupported`, which doesn't fail the check. |
+| `tool_call` | 1–3 | The model calls `get_weather` with arguments that are a JSON string matching the schema, with `finish_reason: "tool_calls"`, both non-streaming and streaming (fragments accumulated by `index`). Raw tool-call JSON in `content` fails; plain text there is only noted. It also asks for two calls at once: one call back marks that part `unsupported` (which doesn't fail the check), unless the leaked text shows the model made two and the server dropped one. If the first request is refused, the other two are skipped. |
 | `structured_output` | 1–2 | `response_format: json_schema` returns content that parses and matches the schema. If json_schema is rejected or its output is wrong, it also tries `json_object`. If json_schema was accepted but not honored, the check fails. |
 | `usage` | 2 | `prompt_tokens`, `completion_tokens` and `total_tokens` are present, are non-negative integers, aren't zero where tokens were clearly used, and add up. Checked in a normal response and at the end of a stream. |
 | `errors` | 2 | A nonexistent model returns 400 or 404, and a bad key returns 401, each with `error.message` in the body. |
@@ -88,10 +92,12 @@ The retry policy (honor `Retry-After` on 429 and 5xx, capped exponential backoff
 other 4xx or on timeouts) can't be triggered on demand against a live endpoint, so the unit
 tests in `tests/retry.test.ts` cover it.
 
-`unsupported` means the endpoint refused the feature, not that it got it wrong. A provider
-pinned with `require_parameters` that can't serve a parameter makes OpenRouter answer 404, and
-plain endpoints usually answer 400 with a message naming the parameter. Both count as
-unsupported.
+`unsupported` means the request was refused, not that it was answered wrongly, and the reason
+says who refused it. With a pinned provider, OpenRouter answers 404 when its routing filters
+remove that provider, for example "Tool Compatibility" when the provider isn't listed as
+supporting tools. Those requests never reach the provider, so the result reflects what
+OpenRouter lists for it, not a test of the provider itself. Plain endpoints usually answer 400
+with a message naming the parameter.
 
 ## Adding a check
 
@@ -131,8 +137,10 @@ call, and that fallback is recorded as a problem.
 `tests/fixtures/` and on a fake `fetch`, so CI needs no key and no network. The fixtures cover
 the cases that break naive clients: reads split at every byte size, CRLF endings, keep-alive
 comments, a missing `[DONE]`, a mid-stream error and out-of-order tool-call indices. They are
-hand-written to the documented formats, not captured from a provider. `--record <dir>` saves the
-raw bodies of a real run (with the key redacted) so real captures can be added.
+hand-written to the documented formats. Real captures from `--record <dir>` (which removes the
+key and OpenRouter's `user_id`) sit next to them as regression tests: the first real run turned
+up a provider returning duplicated tool-call arguments, and that exact response is now a test.
+`tests/fixtures/README.md` lists which fixtures are which.
 
 **OpenRouter specifics**, each cited in the code next to where it's used:
 - Pinning uses `provider: { order: [slug], allow_fallbacks: false, require_parameters: true }`.
@@ -148,7 +156,7 @@ raw bodies of a real run (with the key redacted) so real captures can be added.
   while the HTTP status stays 200. ([streaming](https://openrouter.ai/docs/api-reference/streaming))
 
 **Cost guard.** Requests use `max_tokens` 128 by default (the parallel tool-call request gets
-twice that). Every attempt, retries included, counts against `--max-requests`, and the run
+twice that). A check skips requests that would be refused the same way as an earlier one. Every attempt, retries included, counts against `--max-requests`, and the run
 prints its request estimate before sending anything. A reasoning model can spend the whole
 `max_tokens` on reasoning and return no text; the report says so and suggests raising
 `--max-tokens` rather than calling it a failure of the endpoint without explanation.

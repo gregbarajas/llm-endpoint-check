@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { RequestBudget } from "../src/budget.js";
 import { basicCheck } from "../src/checks/basic.js";
+import { routingFilterFor } from "../src/checks/common.js";
 import { errorsCheck } from "../src/checks/errors.js";
 import { streamingCheck } from "../src/checks/streaming.js";
 import { structuredOutputCheck } from "../src/checks/structured-output.js";
@@ -147,6 +148,71 @@ describe("tool_call", () => {
     expect(nonStream.reason).toContain("arguments is object, not a JSON string");
     expect(nonStream.reason).toContain("must have required property 'unit'");
     expect(nonStream.reason).toContain("finish_reason is stop, expected tool_calls");
+  });
+});
+
+describe("tool_call on real CoreWeave captures", () => {
+  // Captured from coreweave/bf16 serving meta-llama/llama-3.1-8b-instruct through OpenRouter.
+  // The arguments string holds the same object twice, the raw tool-call text leaks into
+  // content, and the parallel request's second call only exists in that leaked text.
+  const handler: Handler = (body) => {
+    const prompt = String((body.messages as { content: string }[])[0].content);
+    if (body.stream) return sse(fixtureBytes("coreweave-tool-call-stream.sse"));
+    const file = prompt.includes("Tokyo") ? "coreweave-tool-call-parallel.json" : "coreweave-tool-call.json";
+    return new Response(fixtureBytes(file), { status: 200, headers: { "content-type": "application/json" } });
+  };
+
+  it("fails duplicated arguments and leaked content, and calls the dropped parallel call a failure", async () => {
+    const { ctx } = setup(handler, { provider: "coreweave/bf16" });
+    const result = await toolCallCheck.run(ctx);
+    const [nonStream, stream, parallel] = result.parts;
+
+    expect(result.status).toBe("fail");
+    for (const p of [nonStream, stream]) {
+      expect(p.status).toBe("fail");
+      expect(p.reason).toContain("arguments are not valid JSON");
+      expect(p.reason).toContain("content repeats the tool call as raw text");
+    }
+    expect(parallel).toMatchObject({ status: "fail", reason: "the model wrote 2 calls but the server returned 1" });
+    expect(result.requestIds).toContain("gen-1796184200-Q92qPPMvejLQHzuqhhlu");
+  });
+});
+
+describe("tool_call content and skipping", () => {
+  it("only notes plain prose next to a valid tool call", async () => {
+    const { ctx } = setup((body) =>
+      body.stream
+        ? sse(fixtureBytes("tool-calls-out-of-order.sse"))
+        : json(200, completion({ content: "Let me check.", tool_calls: [{ id: "c1", type: "function", function: { name: "get_weather", arguments: '{"city":"Paris","unit":"celsius"}' } }] }, "tool_calls")),
+    );
+    const result = await toolCallCheck.run(ctx);
+    expect(result.parts[0].status).toBe("pass");
+    expect(result.notes).toContain("non_stream: content alongside tool calls: Let me check.");
+  });
+
+  it("stops after one request when OpenRouter routing refuses tools, and says who refused", async () => {
+    const message =
+      "No endpoints found for test/model. Every candidate endpoint was removed during routing: " +
+      "Filter by Tool Compatibility removed deepinfra/fp8, amazon-bedrock/us-east-1; Filter by Fallback removed groq, coreweave/bf16.";
+    const { ctx, requests } = setup(() => json(404, { error: { code: 404, message } }), { provider: "deepinfra/fp8" });
+    const result = await toolCallCheck.run(ctx);
+    expect(requests).toHaveLength(1);
+    expect(result.status).toBe("unsupported");
+    expect(result.parts[0].reason).toBe(
+      "OpenRouter routing refused it (filter: Tool Compatibility); the request never reached deepinfra/fp8",
+    );
+    expect(result.parts[1].reason).toBe("skipped: non_stream was unsupported");
+  });
+});
+
+describe("routingFilterFor", () => {
+  const message =
+    "Every candidate endpoint was removed during routing: Filter by Parameters removed deepinfra/fp8, groq; Filter by Fallback removed coreweave/bf16.";
+
+  it("finds the filter that removed the provider, including the last slug before the period", () => {
+    expect(routingFilterFor(message, "groq")).toBe("Parameters");
+    expect(routingFilterFor(message, "coreweave/bf16")).toBe("Fallback");
+    expect(routingFilterFor(message, "together")).toBeUndefined();
   });
 });
 

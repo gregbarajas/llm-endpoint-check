@@ -4,6 +4,12 @@
 import type { CheckResult } from "./checks/types.js";
 import type { RunReport, TargetReport } from "./runner.js";
 
+// Each number is one request, so it's a sample, not a benchmark. The very first request of a
+// run also pays for DNS, TCP and TLS setup, which inflates the first target's basic latency.
+const LATENCY_LEGEND =
+  "Latency is one sample: the check's first request (ttft = time to first streamed token). " +
+  "The run's first request also includes connection setup.";
+
 export function formatMs(ms: number | undefined): string {
   if (ms === undefined) return "";
   return ms < 1000 ? `${Math.round(ms)}ms` : `${(ms / 1000).toFixed(1)}s`;
@@ -39,7 +45,8 @@ export function renderConsole(report: RunReport): string {
 
   const out = [
     `model ${report.model} at ${report.baseUrl}`,
-    `requests used: ${report.requestsUsed} of ${report.requestBudget}; latency is the check's first request`,
+    `requests used: ${report.requestsUsed} of ${report.requestBudget}`,
+    LATENCY_LEGEND,
     "",
     ...lines,
     "",
@@ -75,7 +82,7 @@ export function renderMarkdown(report: RunReport): string {
     `- Base URL: ${report.baseUrl}`,
     `- Run: ${report.startedAt} to ${report.finishedAt}`,
     `- Requests used: ${report.requestsUsed} of ${report.requestBudget}, max_tokens ${report.maxTokens}`,
-    `- Latency is the check's first request; ttft is time to first streamed token.`,
+    `- ${LATENCY_LEGEND}`,
     "",
     `| ${table[0].map(escapeCell).join(" | ")} |`,
     `| ${table[0].map(() => "---").join(" | ")} |`,

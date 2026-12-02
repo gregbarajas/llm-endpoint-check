@@ -6,17 +6,33 @@ import { StreamAssembler, type StreamResult } from "../stream-assembler.js";
 import type { CheckResult, PartResult, Status } from "./types.js";
 
 export function describeHttpError(status: number, body: unknown): string {
-  const message = errorMessage(body) ?? (typeof body === "string" ? truncate(body) : undefined);
-  return message ? `HTTP ${status}: ${message}` : `HTTP ${status}`;
+  const message = errorMessage(body) ?? (typeof body === "string" ? body : undefined);
+  return message ? `HTTP ${status}: ${truncate(message)}` : `HTTP ${status}`;
+}
+
+/**
+ * When OpenRouter can't route a request, its 404 message lists each routing filter and the
+ * endpoints it removed, e.g. "...removed during routing: Filter by Tool Compatibility removed
+ * deepinfra/fp8, amazon-bedrock/us-east-1; Filter by Fallback removed groq, coreweave/bf16."
+ * Returns the filter that removed `provider` ("Tool Compatibility"), if the message says.
+ * Every other provider shows up under "Fallback" only because fallbacks are off.
+ */
+export function routingFilterFor(message: string, provider: string): string | undefined {
+  for (const match of message.matchAll(/Filter by ([^;.]+?) removed ([^;]+)/g)) {
+    const removed = match[2].split(",").map((slug) => slug.trim().replace(/\.$/, ""));
+    if (removed.includes(provider)) return match[1];
+  }
+  return undefined;
 }
 
 /**
  * Decide whether a non-200 answer means "this endpoint doesn't support what we asked for"
- * (unsupported) or something else went wrong (error).
+ * (unsupported) or something else went wrong (error), and say who refused.
  *
  * With a pinned provider and require_parameters, OpenRouter rejects a request the provider
- * can't serve as sent with a 404 ("No endpoints found that support ...") before it reaches the
- * provider. Plain endpoints usually answer 400 with a message naming the parameter. A 503 is
+ * can't serve as sent with a 404 before it reaches the provider. That is based on what
+ * OpenRouter lists for the provider, not on a test of the provider itself, so the reason says
+ * so. Plain endpoints usually answer 400 with a message naming the parameter. A 503 is
  * reported as an error: OpenRouter also uses it when the pinned provider is simply down.
  */
 export function classifyHttpFailure(
@@ -26,12 +42,17 @@ export function classifyHttpFailure(
 ): { status: Status; reason: string } {
   const reason = describeHttpError(status, body);
   const message = errorMessage(body) ?? "";
-  if (status === 404 && client.provider) return { status: "unsupported", reason };
+  if (status === 404 && client.provider) {
+    const filter = routingFilterFor(message, client.provider);
+    return filter
+      ? { status: "unsupported", reason: `OpenRouter routing refused it (filter: ${filter}); the request never reached ${client.provider}` }
+      : { status: "unsupported", reason };
+  }
   if (
     (status === 400 || status === 404 || status === 422) &&
     /not support|unsupported|unrecognized|unknown (field|param)|extra (inputs|fields)/i.test(message)
   ) {
-    return { status: "unsupported", reason };
+    return { status: "unsupported", reason: `the endpoint refused it: ${reason}` };
   }
   return { status: "error", reason };
 }

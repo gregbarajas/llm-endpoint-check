@@ -3,7 +3,7 @@
 // rather than failed when the model makes only one call.
 
 import type { ChatClient } from "../client.js";
-import { isObject, tryParseJson } from "../json.js";
+import { isObject, truncate, tryParseJson } from "../json.js";
 import { compileSchema, schemaErrors } from "../schema.js";
 import type { ToolCall } from "../tool-calls.js";
 import { aggregate, classifyHttpFailure, consumeStream, part, requestIdsOf, streamProblems } from "./common.js";
@@ -68,6 +68,23 @@ export function toolCallProblems(call: ToolCall, rawArguments: unknown = call.ar
   return problems;
 }
 
+// The model's raw tool-call text, e.g. {"name": "get_weather", "parameters": {...}}. Servers
+// parse this out of the model's output into `tool_calls`; finding it in `content` means the
+// parsing leaked or failed.
+const RAW_TOOL_CALL = /"name"\s*:\s*"get_weather"/g;
+
+/**
+ * Check the text that came alongside the tool calls. Plain prose ("Let me check that.") is
+ * allowed by the spec and only noted. Raw tool-call JSON is a problem: clients would show it to
+ * users. `rawCalls` is how many raw calls the text contains.
+ */
+export function contentAlongsideToolCalls(content: unknown): { problem?: string; note?: string; rawCalls: number } {
+  if (typeof content !== "string" || content.trim() === "") return { rawCalls: 0 };
+  const rawCalls = content.match(RAW_TOOL_CALL)?.length ?? 0;
+  if (rawCalls > 0) return { problem: `content repeats the tool call as raw text: ${truncate(content, 80)}`, rawCalls };
+  return { note: `content alongside tool calls: ${truncate(content, 80)}`, rawCalls };
+}
+
 /** Convert `message.tool_calls` from a non-streaming response, keeping the raw arguments. */
 function readMessageToolCalls(message: unknown): { call: ToolCall; rawArguments: unknown }[] {
   if (!isObject(message) || !Array.isArray(message.tool_calls)) return [];
@@ -93,7 +110,7 @@ function firstChoice(body: unknown): { message: unknown; finishReason: unknown }
   return { message: undefined, finishReason: undefined };
 }
 
-async function nonStreamPart(client: ChatClient, maxTokens: number): Promise<PartResult> {
+async function nonStreamPart(client: ChatClient, maxTokens: number, notes: string[]): Promise<PartResult> {
   const res = await client.complete(request(SINGLE_PROMPT, maxTokens), { label: "tool_call-non_stream" });
   const extra = { requestId: res.requestId, latencyMs: res.latencyMs };
   if (res.status !== 200) {
@@ -107,6 +124,9 @@ async function nonStreamPart(client: ChatClient, maxTokens: number): Promise<Par
     return part("non_stream", "fail", `no tool call (finish_reason ${String(finishReason)})`, extra);
   }
   const problems = calls.flatMap(({ call, rawArguments }) => toolCallProblems(call, rawArguments));
+  const content = contentAlongsideToolCalls(isObject(message) ? message.content : undefined);
+  if (content.problem) problems.push(content.problem);
+  if (content.note) notes.push(`non_stream: ${content.note}`);
   // Clients branch on finish_reason to decide whether to run tools, so "stop" here is a bug.
   if (finishReason !== "tool_calls") problems.push(`finish_reason is ${String(finishReason)}, expected tool_calls`);
   return problems.length > 0
@@ -114,7 +134,7 @@ async function nonStreamPart(client: ChatClient, maxTokens: number): Promise<Par
     : part("non_stream", "pass", `${calls.length} valid call(s)`, extra);
 }
 
-async function streamPart(client: ChatClient, maxTokens: number): Promise<PartResult> {
+async function streamPart(client: ChatClient, maxTokens: number, notes: string[]): Promise<PartResult> {
   const res = await client.stream(request(SINGLE_PROMPT, maxTokens), { label: "tool_call-stream" });
   if (res.status !== 200) {
     const failure = classifyHttpFailure(res.status, res.errorBody, client);
@@ -128,6 +148,11 @@ async function streamPart(client: ChatClient, maxTokens: number): Promise<PartRe
     problems.push(`no tool call (finish_reason ${result.finishReason ?? "missing"})`);
   }
   problems.push(...result.toolCalls.flatMap((call) => toolCallProblems(call)));
+  if (result.toolCalls.length > 0) {
+    const content = contentAlongsideToolCalls(result.text);
+    if (content.problem) problems.push(content.problem);
+    if (content.note) notes.push(`stream: ${content.note}`);
+  }
   if (result.toolCalls.length > 0 && result.finishReason !== "tool_calls") {
     problems.push(`finish_reason is ${result.finishReason ?? "missing"}, expected tool_calls`);
   }
@@ -144,8 +169,15 @@ async function parallelPart(client: ChatClient, maxTokens: number): Promise<Part
     return part("parallel", failure.status, failure.reason, extra);
   }
 
-  const calls = readMessageToolCalls(firstChoice(res.body).message);
+  const { message } = firstChoice(res.body);
+  const calls = readMessageToolCalls(message);
   if (calls.length < 2) {
+    // If the text holds more raw calls than came back parsed, the model did make parallel
+    // calls and the server dropped some. That's a server bug, not a missing feature.
+    const content = contentAlongsideToolCalls(isObject(message) ? message.content : undefined);
+    if (content.rawCalls > calls.length) {
+      return part("parallel", "fail", `the model wrote ${content.rawCalls} calls but the server returned ${calls.length}`, extra);
+    }
     return part("parallel", "unsupported", `${calls.length} tool call(s) for two cities`, extra);
   }
   const problems = calls.flatMap(({ call, rawArguments }) => toolCallProblems(call, rawArguments));
@@ -162,16 +194,18 @@ export const toolCallCheck: Check = {
   maxRequests: 3,
 
   async run({ client, maxTokens }): Promise<CheckResult> {
-    const parts = [
-      await nonStreamPart(client, maxTokens),
-      await streamPart(client, maxTokens),
-      await parallelPart(client, maxTokens),
-    ];
+    const notes: string[] = [];
+    const first = await nonStreamPart(client, maxTokens, notes);
+    // If the endpoint refuses tools, the other two requests would be refused the same way.
+    const parts =
+      first.status === "unsupported"
+        ? [first, part("stream", "unsupported", "skipped: non_stream was unsupported"), part("parallel", "unsupported", "skipped: non_stream was unsupported")]
+        : [first, await streamPart(client, maxTokens, notes), await parallelPart(client, maxTokens)];
     return {
       ...aggregate("tool_call", parts, ["parallel"]),
       requestIds: requestIdsOf(parts),
-      latencyMs: parts[0].latencyMs,
-      notes: [],
+      latencyMs: first.latencyMs,
+      notes,
     };
   },
 };

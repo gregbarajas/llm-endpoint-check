@@ -8,6 +8,7 @@ const FIXTURES = [
   "missing-done.sse",
   "midstream-error.sse",
   "tool-calls-out-of-order.sse",
+  "coreweave-tool-call-stream.sse",
 ];
 
 describe("SseParser", () => {

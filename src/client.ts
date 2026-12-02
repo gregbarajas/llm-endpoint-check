@@ -199,8 +199,11 @@ export class ChatClient {
     return text.split(this.options.apiKey).join("[redacted]");
   }
 
+  // Recordings are meant to become public test fixtures. OpenRouter error bodies include the
+  // account's user_id, so blank it out along with the key.
   private async record(label: string, extension: string, text: string): Promise<void> {
     if (!this.options.recordDir) return;
+    text = text.replace(/"user_id"\s*:\s*"[^"]*"/g, '"user_id":"[redacted]"');
     const folder = join(this.options.recordDir, (this.options.provider ?? "default").replace(/\//g, "_"));
     await mkdir(folder, { recursive: true });
     await writeFile(join(folder, `${label}.${extension}`), text);

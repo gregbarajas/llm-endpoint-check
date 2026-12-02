@@ -118,6 +118,10 @@ export function parseRunArgs(args: string[]): RunArgs {
   };
 }
 
+function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
 /** The most requests a run can make before retries. */
 export function estimateRequests(checks: Check[], targetCount: number): number {
   return checks.reduce((sum, check) => sum + check.maxRequests, 0) * targetCount;
@@ -128,7 +132,7 @@ async function run(args: RunArgs): Promise<number> {
   const estimate = estimateRequests(args.checks, targets.length);
 
   console.log(
-    `Plan: ${args.checks.length} check(s) x ${targets.length} target(s) = up to ${estimate} requests ` +
+    `Plan: ${plural(args.checks.length, "check")} x ${plural(targets.length, "target")} = up to ${plural(estimate, "request")} ` +
       `(max_tokens ${args.maxTokens}; retries also count against --max-requests ${args.maxRequests}).`,
   );
   if (estimate > args.maxRequests) {
