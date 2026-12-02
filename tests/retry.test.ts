@@ -28,9 +28,9 @@ describe("backoffDelay", () => {
     expect([0, 1, 2, 3, 10].map((a) => backoffDelay(a, 500, 3000, max))).toEqual([500, 1000, 2000, 3000, 3000]);
   });
 
-  it("applies full jitter", () => {
-    expect(backoffDelay(2, 500, 3000, () => 0.5)).toBe(1000);
-    expect(backoffDelay(2, 500, 3000, () => 0)).toBe(0);
+  it("keeps at least half the delay when jittering", () => {
+    expect(backoffDelay(2, 500, 3000, () => 0.5)).toBe(1500);
+    expect(backoffDelay(2, 500, 3000, () => 0)).toBe(1000);
   });
 });
 
@@ -78,6 +78,13 @@ describe("withRetry", () => {
     const h = harness([status(502), status(500), status(504), status(200)]);
     await h.run();
     expect(h.sleeps).toEqual([100, 200, 400]);
+  });
+
+  it("starts 429s without Retry-After from the longer rate-limit base", async () => {
+    const h = harness([status(429), status(429), status(503), status(200)], { rateLimitBaseDelayMs: 1000, random: () => 0 });
+    await h.run();
+    // 429s: half of 1000*2^0 and 1000*2^1. The 503 uses the normal base: half of 100*2^2.
+    expect(h.sleeps).toEqual([500, 1000, 200]);
   });
 
   it("stops after maxRetries and returns the last response", async () => {

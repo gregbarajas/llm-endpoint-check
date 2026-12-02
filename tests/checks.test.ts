@@ -299,6 +299,26 @@ describe("errors", () => {
   });
 });
 
+describe("error details", () => {
+  it("shows OpenRouter's upstream detail behind a generic provider error", async () => {
+    // Shape of a real 429 from a run where OpenRouter's shared Groq account was rate-limited.
+    const { ctx } = setup(() =>
+      json(429, {
+        error: {
+          message: "Provider returned error",
+          code: 429,
+          metadata: { raw: "model is temporarily rate-limited upstream.", provider_name: "Groq", limit_source: "upstream_provider_shared_pool" },
+        },
+      }),
+    );
+    const result = await basicCheck.run(ctx);
+    expect(result.status).toBe("error");
+    expect(result.reason).toBe(
+      "HTTP 429: Provider returned error (Groq; limit_source upstream_provider_shared_pool; model is temporarily rate-limited upstream.)",
+    );
+  });
+});
+
 describe("runner and budget", () => {
   it("turns an exhausted budget into error results instead of crashing", async () => {
     const { ctx, budget } = setup(() => json(200, completion({ content: "pong" }, "stop")), { maxRequests: 1 });

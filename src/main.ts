@@ -164,6 +164,7 @@ async function run(args: RunArgs): Promise<number> {
       retry: {
         maxRetries: args.retries,
         baseDelayMs: 500,
+        rateLimitBaseDelayMs: 2000,
         maxDelayMs: 20_000,
         onRetry: ({ attempt, delayMs, reason }) =>
           console.log(`  retry ${attempt} after ${reason}, waiting ${delayMs}ms`),

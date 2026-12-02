@@ -88,7 +88,8 @@ of several requests also report each part.
 | `usage` | 2 | `prompt_tokens`, `completion_tokens` and `total_tokens` are present, are non-negative integers, aren't zero where tokens were clearly used, and add up. Checked in a normal response and at the end of a stream. |
 | `errors` | 2 | A nonexistent model returns 400 or 404, and a bad key returns 401, each with `error.message` in the body. |
 
-The retry policy (honor `Retry-After` on 429 and 5xx, capped exponential backoff, no retry on
+The retry policy (honor `Retry-After` on 429 and 5xx, capped exponential backoff that starts at
+2s for 429s and 0.5s otherwise and always waits at least half the computed delay, no retry on
 other 4xx or on timeouts) can't be triggered on demand against a live endpoint, so the unit
 tests in `tests/retry.test.ts` cover it.
 

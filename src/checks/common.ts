@@ -1,13 +1,15 @@
 // Helpers shared by the checks.
 
 import type { ChatClient, StreamResponse } from "../client.js";
-import { errorMessage, truncate } from "../json.js";
+import { errorDetail, errorMessage, truncate } from "../json.js";
 import { StreamAssembler, type StreamResult } from "../stream-assembler.js";
 import type { CheckResult, PartResult, Status } from "./types.js";
 
 export function describeHttpError(status: number, body: unknown): string {
   const message = errorMessage(body) ?? (typeof body === "string" ? body : undefined);
-  return message ? `HTTP ${status}: ${truncate(message)}` : `HTTP ${status}`;
+  const detail = errorDetail(body);
+  if (!message) return `HTTP ${status}`;
+  return detail ? `HTTP ${status}: ${truncate(message)} (${truncate(detail, 240)})` : `HTTP ${status}: ${truncate(message)}`;
 }
 
 /**

@@ -4,7 +4,10 @@
 // - If the server sends Retry-After (seconds or an HTTP date), wait exactly that long.
 //   If it asks for longer than maxDelayMs, give up and return the response instead of
 //   stalling the run.
-// - Otherwise use exponential backoff with full jitter, capped at maxDelayMs.
+// - Otherwise use exponential backoff with jitter, capped at maxDelayMs. A 429 starts from a
+//   longer base (rateLimitBaseDelayMs): a rate limit lasts seconds, so sub-second retries just
+//   burn the request budget. The jitter keeps at least half the computed delay, so a retry can
+//   never fire almost immediately.
 // - Timeouts are not retried: a request that already took the full timeout would just double
 //   the run time and the cost.
 //
@@ -15,6 +18,8 @@ export interface RetryOptions {
   /** Retries after the first attempt. 0 disables retries. */
   maxRetries: number;
   baseDelayMs: number;
+  /** Base delay for 429 responses without Retry-After. Defaults to baseDelayMs. */
+  rateLimitBaseDelayMs?: number;
   /** Cap for computed backoff, and the longest Retry-After we are willing to honor. */
   maxDelayMs: number;
   sleep?: (ms: number) => Promise<void>;
@@ -42,7 +47,11 @@ export function parseRetryAfter(value: string | null, nowMs: number): number | u
   return Math.max(0, date - nowMs);
 }
 
-/** Exponential backoff with full jitter: a random delay in [0, min(maxMs, baseMs * 2^attempt)]. */
+/**
+ * Exponential backoff with "equal jitter": a random delay between half and all of
+ * min(maxMs, baseMs * 2^attempt). The random half spreads out clients that retry together;
+ * the fixed half guarantees a real wait.
+ */
 export function backoffDelay(
   attempt: number,
   baseMs: number,
@@ -50,7 +59,7 @@ export function backoffDelay(
   random: () => number = Math.random,
 ): number {
   const ceiling = Math.min(maxMs, baseMs * 2 ** attempt);
-  return Math.round(random() * ceiling);
+  return Math.round(ceiling / 2 + (random() * ceiling) / 2);
 }
 
 // fetch() rejects with a TypeError for network failures (DNS, connection reset). Timeouts
@@ -93,8 +102,9 @@ export async function withRetry(
       return { response, attempts: attempt + 1 };
     }
 
-    const delayMs =
-      retryAfterMs ?? backoffDelay(attempt, options.baseDelayMs, options.maxDelayMs, random);
+    const baseMs =
+      response.status === 429 ? (options.rateLimitBaseDelayMs ?? options.baseDelayMs) : options.baseDelayMs;
+    const delayMs = retryAfterMs ?? backoffDelay(attempt, baseMs, options.maxDelayMs, random);
     // Release the connection before waiting; we never read this body.
     await response.body?.cancel();
     options.onRetry?.({ attempt: attempt + 1, delayMs, reason: `HTTP ${response.status}` });
